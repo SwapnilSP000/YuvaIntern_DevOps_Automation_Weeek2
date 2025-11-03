@@ -1,0 +1,44 @@
+# ansible-playbook.yaml
+# Run with: ansible-playbook -c local ansible-playbook.yaml
+- name: Local environment configuration
+  hosts: localhost
+  connection: local
+  become: yes
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install Docker packages
+      apt:
+        name:
+          - docker.io
+        state: present
+
+    - name: Ensure docker service is started
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Ensure kubectl present (install via curl)
+      shell: |
+        if ! command -v kubectl >/dev/null 2>&1; then
+          curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+          install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+          rm -f kubectl
+        fi
+      args:
+        executable: /bin/bash
+
+    - name: Start Minikube using docker driver (if available)
+      shell: |
+        if ! command -v minikube >/dev/null 2>&1; then
+          curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
+          install minikube-linux-amd64 /usr/local/bin/minikube
+          rm -f minikube-linux-amd64
+        fi
+      args:
+        executable: /bin/bash
